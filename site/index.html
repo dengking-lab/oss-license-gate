@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>oss-license-gate — Local License &amp; Vendor-Clause Gate</title>
+  <style>
+    :root { --bg:#f8fafc; --card:#fff; --border:#e2e8f0; --fg:#0f172a; --muted:#64748b; --subtle:#f1f5f9; --primary:#2563eb; --pfg:#fff; --ok:#15803d; --okbg:#dcfce7; --warn:#b45309; --warnbg:#fef3c7; --bad:#b91c1c; --badbg:#fee2e2; --link:#1d4ed8; }
+    @media (prefers-color-scheme: dark) { :root { --bg:#0b1120; --card:#111827; --border:#1f2937; --fg:#f1f5f9; --muted:#94a3b8; --subtle:#1e293b; --primary:#3b82f6; --pfg:#0b1120; --ok:#4ade80; --okbg:rgba(74,222,128,.14); --warn:#fbbf24; --warnbg:rgba(251,191,36,.14); --bad:#f87171; --badbg:rgba(248,113,113,.14); --link:#60a5fa; } }
+    *{box-sizing:border-box} body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC",sans-serif;background:var(--bg);color:var(--fg);font-size:14px;line-height:1.5}
+    a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
+    .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 48px}
+    header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+    h1{margin:0;font-size:24px} .sub{margin:4px 0 0;color:var(--muted)}
+    .seg{display:inline-flex;padding:3px;border:1px solid var(--border);border-radius:9px;background:var(--subtle)}
+    .seg button{border:0;background:transparent;color:var(--muted);padding:6px 11px;border-radius:6px;font-weight:600;cursor:pointer;font-size:13px}
+    .seg button.active{background:var(--primary);color:var(--pfg)}
+    .controls,.btn-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .btn,.btn-link,select{padding:6px 11px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--fg);font-size:12px;cursor:pointer;font-weight:600}
+    .grid{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;margin-top:18px}
+    @media(max-width:820px){.grid{grid-template-columns:1fr}}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px}
+    textarea{width:100%;min-height:270px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--fg);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+    .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+    @media(max-width:520px){.kpis{grid-template-columns:1fr}}
+    .kpi{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+    .kpi-label{font-size:12px;color:var(--muted)} .kpi-val{font-size:20px;font-weight:700}
+    .badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-right:6px}
+    .PASS{background:var(--okbg);color:var(--ok)} .WARN{background:var(--warnbg);color:var(--warn)} .FAIL{background:var(--badbg);color:var(--bad)}
+    .finding{border-left:3px solid var(--warn);padding:8px 12px;background:var(--bg);border-radius:0 8px 8px 0;margin-bottom:8px;font-size:13px}
+    .finding.high{border-color:var(--bad)} .finding.low{border-color:var(--primary)}
+    footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div><h1>oss-license-gate</h1><p class="sub" id="sub"></p></div>
+      <div class="controls">
+        <div class="seg"><button id="lang-en" type="button">EN</button><button id="lang-zh" type="button">中文</button></div>
+        <a class="btn-link" href="https://github.com/dengking-lab/oss-license-gate" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </header>
+    <div class="grid">
+      <section class="card">
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button class="btn" id="btn-mitnc" type="button"></button>
+          <button class="btn" id="btn-agpl" type="button"></button>
+          <button class="btn" id="btn-mit" type="button"></button>
+          <select id="policy" aria-label="Policy profile">
+            <option value="commercial">commercial</option>
+            <option value="permissive">permissive</option>
+            <option value="audit">audit</option>
+          </select>
+        </div>
+        <textarea id="in" spellcheck="false"></textarea>
+      </section>
+      <section class="card">
+        <div class="kpis">
+          <div class="kpi"><div class="kpi-label" id="lbl-verdict"></div><div class="kpi-val" id="val-verdict"></div></div>
+          <div class="kpi"><div class="kpi-label" id="lbl-score"></div><div class="kpi-val" id="val-score"></div></div>
+          <div class="kpi"><div class="kpi-label" id="lbl-spdx"></div><div class="kpi-val" id="val-spdx"></div></div>
+        </div>
+        <div id="findings"></div>
+      </section>
+    </div>
+    <footer id="footer"></footer>
+  </div>
+  <script>
+    const SAMPLES = {
+      mitnc: `MIT + NO CLAUDE License (MITNC-1.0)\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software except Anthropic, PBC.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.`,
+      agpl: `GNU AFFERO GENERAL PUBLIC LICENSE\nVersion 3, 19 November 2007\n\nCopyright (C) Free Software Foundation, Inc.`,
+      mit: `MIT License\n\nCopyright (c) 2026 Example Org\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.`
+    };
+    const POLICIES = {
+      commercial: { copyleft: "high", exclusion: "high", missing: "medium", unknown: "medium" },
+      permissive: { copyleft: "medium", exclusion: "high", missing: "medium", unknown: "low" },
+      audit: { copyleft: "low", exclusion: "medium", missing: "low", unknown: "low" }
+    };
+    const PEN = { high: 35, medium: 15, low: 5 };
+    const UI = {
+      en: { sub: "Classify LICENSE text & detect copyleft or AI-vendor exclusion clauses 100% locally (zero uploads).", mitnc: "MITNC sample", agpl: "AGPL-3.0 sample", mit: "Clean MIT", verdict: "Verdict", score: "Score", spdx: "Detected SPDX", clean: "Permissive OSI license detected — no policy blockers.", footer: 'Zero-dependency · MIT License · <a href="https://github.com/dengking-lab/oss-license-gate">oss-license-gate</a>' },
+      zh: { sub: "在本地浏览器识别开源协议与 AI 厂商排除条款（零上传、无后端）。", mitnc: "MITNC 排除示例", agpl: "AGPL-3.0 示例", mit: "标准 MIT", verdict: "判定", score: "合规分", spdx: "识别协议", clean: "识别为宽松 OSI 协议，无阻断风险。", footer: '零依赖 · MIT 协议 · <a href="https://github.com/dengking-lab/oss-license-gate">oss-license-gate</a>' }
+    };
+    const params = new URLSearchParams(location.search);
+    let lang = (params.get("lang") || "").toLowerCase().startsWith("zh") ? "zh" : "en";
+    const esc = (s) => String(s || "").replace(/[&<>"']/g, (m) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    function analyze(text, policyName) {
+      const p = POLICIES[policyName] || POLICIES.commercial;
+      const hits = [];
+      if (!text.trim()) {
+        hits.push(["OLG104", p.missing, lang === "zh" ? "协议文本为空，默认保留全部权利。" : "Empty license text — all rights default to reserved."]);
+        return { spdx: "NONE", hits };
+      }
+      const excl = [
+        [/\b(MITNC(?:-\d+\.\d+)?|MIT\s*\+\s*NO\s+CLAUDE)\b/i, "mitnc-clause"],
+        [/\b(?:except|excluding|prohibited\s+for|not\s+licensed\s+to)\s+(?:anthropic|openai|google|meta|microsoft|claude)\b/i, "named-ai-vendor-ban"],
+        [/\bAnthropic,?\s*PBC\b/i, "anthropic-pbc-exclusion"],
+        [/\b(?:prohibited|forbidden|not\s+permitted)\s+(?:for|from)\s+(?:ai|ml|machine\s+learning)\s+training\b/i, "ai-training-ban"],
+        [/\b(?:non-?commercial\s+(?:use|purposes?)\s+only|no\s+commercial\s+use|commercial\s+license\s+required)\b/i, "non-commercial-clause"]
+      ];
+      let hasVendor = false;
+      excl.forEach(([re, lbl]) => {
+        const m = text.match(re);
+        if (m) {
+          hasVendor = true;
+          hits.push(["OLG103", p.exclusion, lang === "zh" ? `检测到非 OSI 排除/限制条款（${lbl}）：${m[0]}` : `Restricted/non-OSI clause (${lbl}): ${m[0]}`]);
+        }
+      });
+      let spdx = "CUSTOM";
+      if (/GNU AFFERO GENERAL PUBLIC LICENSE/i.test(text)) spdx = "AGPL-3.0";
+      else if (/Server Side Public License/i.test(text)) spdx = "SSPL-1.0";
+      else if (/GNU GENERAL PUBLIC LICENSE/i.test(text) && /Version 3/i.test(text)) spdx = "GPL-3.0";
+      else if (/GNU GENERAL PUBLIC LICENSE/i.test(text) && /Version 2/i.test(text)) spdx = "GPL-2.0";
+      else if (/Business Source License/i.test(text)) spdx = "BSL-1.1";
+      else if (/Apache License/i.test(text) && /Version 2\.0/i.test(text)) spdx = "Apache-2.0";
+      else if (/Permission is hereby granted, free of charge/i.test(text) && /THE SOFTWARE IS PROVIDED "AS IS"/i.test(text)) spdx = hasVendor ? "MITNC-1.0" : "MIT";
+      if (!hasVendor) {
+        if (["AGPL-3.0", "GPL-3.0", "GPL-2.0", "SSPL-1.0"].includes(spdx)) {
+          hits.push(["OLG101", p.copyleft, lang === "zh" ? `强传染协议 ${spdx}，商用分发需法务评估。` : `Strong copyleft license ${spdx} may require source disclosure.`]);
+        } else if (spdx === "BSL-1.1") {
+          hits.push(["OLG102", p.copyleft, lang === "zh" ? `源码可用非 OSI 协议 ${spdx}，限制竞争性/商用托管。` : `Source-available non-OSI license ${spdx} restricts commercial hosting.`]);
+        } else if (spdx === "CUSTOM") {
+          hits.push(["OLG105", p.unknown, lang === "zh" ? "未匹配标准 OSI 协议，建议人工法务审核。" : "Unrecognized or custom license — manual legal review recommended."]);
+        }
+      }
+      return { spdx, hits };
+    }
+    function run() {
+      const t = UI[lang];
+      document.documentElement.lang = lang;
+      document.getElementById("lang-en").classList.toggle("active", lang === "en");
+      document.getElementById("lang-zh").classList.toggle("active", lang === "zh");
+      document.getElementById("sub").textContent = t.sub;
+      document.getElementById("btn-mitnc").textContent = t.mitnc;
+      document.getElementById("btn-agpl").textContent = t.agpl;
+      document.getElementById("btn-mit").textContent = t.mit;
+      document.getElementById("lbl-verdict").textContent = t.verdict;
+      document.getElementById("lbl-score").textContent = t.score;
+      document.getElementById("lbl-spdx").textContent = t.spdx;
+      document.getElementById("footer").innerHTML = t.footer;
+      const { spdx, hits } = analyze(document.getElementById("in").value, document.getElementById("policy").value);
+      const score = Math.max(0, 100 - hits.reduce((a, h) => a + PEN[h[1]], 0));
+      const verdict = hits.some((h) => h[1] === "high") || score < 55 ? "FAIL" : hits.length ? "WARN" : "PASS";
+      document.getElementById("val-verdict").innerHTML = `<span class="badge ${verdict}" style="font-size:15px;">${verdict}</span>`;
+      document.getElementById("val-score").textContent = `${score}/100`;
+      document.getElementById("val-spdx").textContent = spdx;
+      document.getElementById("findings").innerHTML = hits.length
+        ? hits.map(([id, sev, msg]) => `<div class="finding ${sev}"><span class="badge ${sev === 'high' ? 'FAIL' : 'WARN'}">${sev.toUpperCase()}</span><span style="font-family:monospace;">${esc(id)}</span><div style="margin-top:3px;">${esc(msg)}</div></div>`).join("")
+        : `<div class="finding" style="border-color:var(--ok);">${esc(t.clean)}</div>`;
+    }
+    document.getElementById("lang-en").addEventListener("click", () => { lang = "en"; run(); });
+    document.getElementById("lang-zh").addEventListener("click", () => { lang = "zh"; run(); });
+    document.getElementById("btn-mitnc").addEventListener("click", () => { document.getElementById("in").value = SAMPLES.mitnc; run(); });
+    document.getElementById("btn-agpl").addEventListener("click", () => { document.getElementById("in").value = SAMPLES.agpl; run(); });
+    document.getElementById("btn-mit").addEventListener("click", () => { document.getElementById("in").value = SAMPLES.mit; run(); });
+    document.getElementById("policy").addEventListener("change", run);
+    document.getElementById("in").addEventListener("input", run);
+    document.getElementById("in").value = SAMPLES.mitnc;
+    run();
+  </script>
+</body>
+</html>

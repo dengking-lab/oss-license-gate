@@ -1,0 +1,16 @@
+[project]
+name = "oss-license-gate"
+version = "0.1.0"
+description = "Zero-dependency license & AI-vendor-exclusion compliance scanner for repos, manifests, and SBOMs."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "dengking-lab" }]
+dependencies = []
+
+[project.scripts]
+oss-license-gate = "oss_license_gate.cli:main"
+
+[project.urls]
+Homepage = "https://dengking-lab.github.io/oss-license-gate/"
+Repository = "https://github.com/dengking-lab/oss-license-gate"
