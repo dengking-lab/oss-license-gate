@@ -41,6 +41,17 @@ python3 -m oss_license_gate mcp
 - [`mcp-doctor`](https://github.com/dengking-lab/mcp-doctor) — Health & tool-poisoning probe for stdio MCP servers
 - [`compose-sec-lint`](https://github.com/dengking-lab/compose-sec-lint) — Zero-dependency Dockerfile & Compose security linter
 
+## Glama MCP Server Listing
+
+[![dengking-lab/oss-license-gate MCP server](https://glama.ai/mcp/servers/dengking-lab/oss-license-gate/badges/score.svg)](https://glama.ai/mcp/servers/dengking-lab/oss-license-gate)
+
+`oss-license-gate` is listed on [Glama MCP Servers](https://glama.ai/mcp/servers/dengking-lab/oss-license-gate), where you can:
+
+- Browse the server's tools and check its quality score.
+- Test the server online using [MCP Inspector](https://glama.ai/mcp/inspector).
+
+A hardened non-root `Dockerfile` and `glama.json` are included in the repository root.
+
 ## License
 
 MIT © 2026 [dengking-lab](https://github.com/dengking-lab)
