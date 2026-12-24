@@ -1,6 +1,6 @@
 [project]
 name = "oss-license-gate"
-version = "0.1.0"
+version = "0.1.1"
 description = "Zero-dependency license & AI-vendor-exclusion compliance scanner for repos, manifests, and SBOMs."
 readme = "README.md"
 license = { text = "MIT" }
